@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--policy-->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Design one 3D part together, live, straight from browser to browser.">
+<title>__NAME__</title>
+<!--icons-->
+<!--share-->
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<main id="stage">
+  <iframe id="cad" title="The CAD program"></iframe>
+  <div id="shield" hidden></div>
+  <div id="aim" hidden></div>
+  <div id="marks" aria-hidden="true"></div>
+  <div id="follow" class="pill up" role="status" hidden><span></span><button type="button">Stop</button></div>
+  <div id="hint" class="pill up" role="status" data-ask="Click the spot you want to show to everybody. Esc: never mind" data-miss="Nothing there. Click a spot on the part. Esc: never mind" hidden></div>
+  <div id="held" class="pill" role="status" hidden></div>
+  <div id="load" role="status">
+    <h1>__NAME__</h1>
+    <p>Design one 3D part together, live, straight from browser to browser.</p>
+    <div class="bar"><i id="load-bar"></i></div>
+    <p id="load-text" class="soft">Loading…</p>
+    <button type="button" id="load-again" hidden>Try again</button>
+    <p id="load-shared" hidden><span></span>Others in the room can see your IP address.<!--privacy--></p>
+  </div>
+  <section id="card" class="card" aria-live="polite" hidden><h2 id="card-title"></h2><p id="card-text"></p><ul id="card-parts"></ul><div id="card-buttons" class="row"></div></section>
+</main>
+<aside class="starting">
+  <div id="about">
+  <header>
+    <h2 id="title-head" hidden>Part name</h2>
+    <div id="title" class="edit"><button type="button" disabled><span class="text" data-whole>__NAME__</span><span class="mark"></span><svg class="icon" aria-hidden="true" hidden><use href="#i-pen"/></svg></button><input type="text" maxlength="40" aria-label="Part name" autocomplete="off" spellcheck="false" hidden></div>
+    <p id="state" role="status">Starting…</p>
+  </header>
+  <div class="actions">
+    <div class="icons" role="group" aria-label="Undo, and files">
+      <button id="undo" data-tip="Undo my last change. Never touches what others did."><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+      <button id="redo" data-tip="Redo what I undid last"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      <button id="parts" class="apart" data-tip="List browser local parts"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></button>
+      <button id="save" data-tip="Save part as a file"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button>
+      <button id="load-file" data-tip="Load part from file"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg></button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <button id="share" class="primary" disabled>Share this part</button>
+  </div>
+  <section id="here" hidden>
+    <h2>In this room <span id="count"></span></h2>
+    <ul id="people"><li id="me" hidden><i></i><div><div id="name" class="edit"><button type="button"><span class="text" data-whole></span><span class="mark"></span><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg></button><input type="text" maxlength="24" aria-label="Your name" autocomplete="off" spellcheck="false" hidden></div><small id="me-does"></small></div></li></ul>
+  </section>
+  <section id="attention" aria-live="polite" hidden><h2>Needs attention</h2><ul id="messages"></ul></section>
+  <section class="end">
+    <p id="kept" class="soft"></p>
+    <p class="soft small">__CAD_LINE__ Not affiliated with it or endorsed by its makers. <button id="about-open" class="link" type="button">About</button></p>
+  </section>
+  </div>
+  <section id="chat">
+    <h2>Chat</h2>
+    <ol id="chat-list" role="log" aria-label="Chat" tabindex="0"></ol>
+    <form id="chat-form"><input id="chat-text" type="text" maxlength="1000" placeholder="Write a message" aria-label="Write a message" autocomplete="off" enterkeyhint="send" disabled><button id="look" type="button" data-tip="Look here: click a spot on the part to show it to everybody" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-spot"/></svg></button></form>
+  </section>
+</aside>
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title">Work on this part together</h2>
+  <p>Send the link, or scan the code. Whoever has the link can join and change the part.</p>
+  <div id="qr"></div>
+  <code id="link"></code>
+  <p id="share-note" class="warn" hidden></p>
+  <div class="row"><button id="copy" class="primary">Copy the link</button><button id="share-close">Close</button></div>
+  <p class="soft small">It needs a computer with Chrome, Edge or Safari. Others in the room can see your IP address, because the browsers connect directly.<!--privacy--></p>
+</dialog>
+<dialog id="about-dialog" aria-labelledby="about-title">
+  <h2 id="about-title">__NAME__</h2>
+  <p>Several people design one 3D part together, live, straight from browser to browser. The part is kept in your browsers. No server stores it.</p>
+  <p>__CAD_LINE__ This page is not affiliated with it or endorsed by its makers.</p>
+  <p>Made with <a href="https://jsflow.com" target="_blank" rel="noopener">jsflow</a>, which connects the browsers, and <a href="https://yjs.dev" target="_blank" rel="noopener">Yjs</a>, which keeps the copies in sync.</p>
+  <p class="soft small"><a href="./LICENSES.txt" target="_blank">Licences</a><!--privacy--></p>
+  <div class="row"><button id="about-close" type="button">Close</button></div>
+</dialog>
+<div id="tip" role="tooltip" hidden></div>
+<template id="t-mark"><div class="mark3"><svg class="hand"><use class="outer" href="#i-pointer"/><use href="#i-pointer"/></svg><svg class="way"><use class="outer" href="#i-way"/><use href="#i-way"/></svg><div class="tag"><b></b><span></span></div></div></template>
+<template id="t-ring"><div class="mark3 ring"><div class="waves"><i></i><i></i></div><svg class="way"><use class="outer" href="#i-way"/><use href="#i-way"/></svg><div class="tag"></div></div></template>
+<!-- The icons: drawn for this page, on a grid of 24, one line weight. -->
+<svg width="0" height="0" class="sprite" aria-hidden="true">
+  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="M4 2.5l15.5 8.2-6.9 2-3.4 6.4z"/></symbol>
+  <symbol id="i-way" viewBox="0 0 24 24"><path d="M8 4l10 8-10 8z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-spot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14 6.6l3.4 3.4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M20.3 18.6C19 11.9 13.6 9 3.9 10.2"/><path d="M9.3 4.4L3.7 10.2l7 4.4"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M3.7 18.6C5 11.9 10.4 9 20.1 10.2"/><path d="M14.7 4.4l5.6 5.8-7 4.4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4.2l2.3 2.6H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 16.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 16.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"/></symbol>
+</svg>
+</body>
+</html>

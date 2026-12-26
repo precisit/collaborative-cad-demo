@@ -1,0 +1,7 @@
+/node_modules/
+/cad/
+/dist/
+/dist-*/
+/.jsflow-key
+/test/browser/results/
+.DS_Store

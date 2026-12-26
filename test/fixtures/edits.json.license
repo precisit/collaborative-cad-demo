@@ -1,0 +1,2 @@
+edits.json holds edits made in SolidCraft 0.69.2, for the tests. Its parts begin with src/start.json or with an empty
+design, so the notice and the licence in src/start.json.license go for it too.
