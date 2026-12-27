@@ -5,7 +5,7 @@ import { highestNumber } from '../../src/cad/design.js';
 
 export const EMPTY = { format: 'solidcraft/98', name: 't', units: 'mm', params: [], features: [], next_id: 1, next_component_color_index: 0 };
 export class FakeApp {
-  constructor({ slow = 0 } = {}) { this.d = structuredClone(EMPTY); this.revision = 1000 + Math.floor(Math.random() * 1e6); this.dialog = null; this.sketch = null; this.slow = slow; this.camera = { yaw: 1, pitch: 1, distance: 100, target: [0, 0, 0] }; this.opened = 0; this.locked = false; this.later = []; }
+  constructor({ slow = 0 } = {}) { this.d = structuredClone(EMPTY); this.revision = 1000 + Math.floor(Math.random() * 1e6); this.dialog = null; this.sketch = null; this.slow = slow; this.camera = { yaw: 1, pitch: 1, distance: 100, target: [0, 0, 0] }; this.opened = 0; this.locked = false; this.later = []; this.drawn = []; this.asked = []; }
   /** What a person does: change the design in one finished step. While the page keeps their hands off, it waits. */
   edit(f) { if (this.locked) return void this.later.push(f); f(this.d, () => this.d.next_id++); this.revision++; }
   lock(on) { this.locked = on; if (!on) for (const f of this.later.splice(0)) this.edit(f); }
@@ -23,6 +23,7 @@ export class FakeApp {
     return { timeline, faces, bodies: this.d.features.length ? [{ name: 'Case', volume_mm3: volume, area_mm2: 1, bbox: null, faces: faces.length, kernel: { shells: 1 }, closed: true }] : [] };
   }
   async request(method, p = {}) {
+    this.asked.push(method);
     await new Promise((r) => setTimeout(r, 1));
     switch (method) {
       case 'document.revision': return { document_id: 'x', revision: this.revision };
@@ -39,7 +40,8 @@ export class FakeApp {
         for (const g of d.timeline_groups ?? []) { const at = d.features.map((f, i) => (g.features.includes(f.id) ? i : -1)).filter((i) => i >= 0); if (at.length && at.at(-1) - at[0] + 1 !== at.length) throw new Error(`damaged design: timeline folder ${g.id} is not contiguous`); }
         const odd = d.features.find((f) => f.odd !== undefined); if (odd) throw new Error(`design file: ${odd.odd}`);
         this.d = { ...d, name: p.name, next_id: Math.max(d.next_id ?? 1, highestNumber(d) + 1) }; this.dialog = null; this.sketch = null; this.camera = { yaw: 9, pitch: 9, distance: 9, target: [9, 9, 9] };
-        this.revision += 3; this.opened++; return { revision: this.revision };
+        // It does everything that has been asked of it, in order, and then it draws.
+        setImmediate(() => this.drawn.push({ ...this.camera })); this.revision += 3; this.opened++; return { revision: this.revision };
       }
       default: throw new Error('unknown method ' + method);
     }

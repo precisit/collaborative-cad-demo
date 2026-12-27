@@ -30,6 +30,31 @@ test('while a dialog is open nothing is taken away; it says what is waiting, and
   await a.stop(); await b.stop();
 });
 
+const VIEW = { yaw: 0.5, pitch: 0.2, roll: 0.3, distance: 70, target: [1, 2, 3] };
+test('the view goes along with the part that is opened: no picture is drawn in another one', async () => {
+  const hub = new Hub(), [a, b] = [await person('a', hub), await person('b', hub)]; box(a); await calm([a, b]);
+  Object.assign(b.app.camera, VIEW); b.app.drawn = []; const opened = b.app.opened; for (let i = 1; i <= 4; i++) { hole(a, i); assert.ok(await calm([a, b])); }
+  assert.ok(b.app.opened >= opened + 4); assert.equal(b.app.drawn.length, b.app.opened - opened); for (const v of [...b.app.drawn, b.app.camera]) assert.deepEqual(v, VIEW);
+  // Who turns the part between two changes keeps that view.
+  b.app.camera.yaw = 1.5; hole(a, 5); assert.ok(await calm([a, b])); assert.deepEqual(b.app.drawn.at(-1), { ...VIEW, yaw: 1.5 }); await a.stop(); await b.stop();
+});
+test('who has just come has no view yet: the first part opens in the one SolidCraft gives it', async () => {
+  const hub = new Hub(), a = await person('a', hub); box(a); await calm([a]); const b = await person('b', hub); assert.ok(await calm([a, b])); assert.ok(!b.app.asked.slice(0, b.app.asked.indexOf('document.import')).includes('ui.camera')); assert.equal(b.app.drawn[0].yaw, 9); await a.stop(); await b.stop();
+});
+test('a view that is asked for while a part opens is the one that stays', async () => {
+  const hub = new Hub(), [a, b] = [await person('a', hub), await person('b', hub)]; box(a); await calm([a, b]); const ask = b.app.request.bind(b.app); let looks = 0;
+  b.app.request = (m, p) => { const answer = ask(m, p); if (m === 'document.import') setTimeout(() => { looks++; ask('ui.camera', { ...VIEW, yaw: 2 }); }, 0); return answer; }; hole(a, 1); assert.ok(await calm([a, b])); await sleep(10); assert.ok(looks); assert.equal(b.app.camera.yaw, 2); await a.stop(); await b.stop();
+});
+test('the design has to wait and the view does not: it is put back all the same', async () => {
+  const hub = new Hub(), [a, b] = [await person('a', hub), await person('b', hub)]; box(a); await calm([a, b]); Object.assign(b.app.camera, VIEW); b.app.slow = 12; hole(a, 1); assert.ok(await calm([a, b])); await sleep(10); assert.deepEqual(b.app.camera, VIEW); await a.stop(); await b.stop();
+});
+test('the view is refused, or never answered: the part is open all the same', async () => {
+  for (const answer of [() => Promise.reject(new Error('no camera')), () => new Promise(() => {})]) {
+    const hub = new Hub(), [a, b] = [await person('a', hub), await person('b', hub)]; box(a); await calm([a, b]); const ask = b.app.request.bind(b.app); b.app.request = (m, p) => (m === 'ui.camera' ? answer() : ask(m, p));
+    hole(a, 1); assert.ok(await calm([a, b])); hole(b, 2); assert.ok(await calm([a, b])); assert.equal(names(a), 'Box1,Hole1,Hole2'); assert.equal(names(b), names(a)); assert.equal(b.s.refused, null); await a.stop(); await b.stop();
+  }
+});
+
 test('what waits behind a dialog has not been seen: moving what another has meanwhile resized is told', async () => {
   const hub = new Hub(), [a, b] = [await person('a', hub), await person('b', hub)];
   box(a); await calm([a, b]);

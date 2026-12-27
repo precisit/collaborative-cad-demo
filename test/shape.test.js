@@ -172,6 +172,9 @@ test('one mended later, and another after it: the same for every length of the l
   const one = await page([]); for (const [i, x] of list.entries()) { one.merger.take([structuredClone(x)]); await one.steps(2); if (i % 9 === 0 || i === list.length - 1) await alike(one); } assert.equal(one.out(), 'odd.3'); assert.match(one.names(), /Odd1/);
   assert.deepEqual([between(0, 40), between(0, 44), between(32, 40), between(4, 6), between(0, 2)], [32, 32, 36, 5, 1]);
 });
+test('while it is looked for, the view stays where it is', async () => {
+  const p = await page(work(12)), view = { yaw: 0.5, pitch: 0.2, roll: 0, distance: 70, target: [1, 2, 3] }; Object.assign(p.app.camera, view); p.app.drawn = []; p.merger.take([odd(1, { l: 5 })]); await p.steps(); assert.equal(p.out(), 'odd.1'); assert.ok(p.app.drawn.length > 2, 'the test tests nothing'); for (const v of [...p.app.drawn, p.app.camera]) assert.deepEqual(v, view);
+});
 test('its maker takes it back, or an edit that belongs before it arrives', async () => {
   const good = work(10), p = await page([...good.filter((x) => x.l !== 3), odd(1, { l: 5 })]); assert.equal(p.out(), 'odd.1'); p.merger.take(good); await p.steps(); assert.equal(p.out(), 'odd.1'); assert.equal(p.app.d.features.length, 10); await alike(p);
   p.merger.take([op({ op: 'undo', target: 'odd.1' }, { u: 'odd1', s: 2, l: 50 })]); await p.steps(); assert.equal(p.out(), ''); assert.equal(p.app.d.features.length, 10); assert.ok(!p.s.messages.some((m) => m.rule === 'left-out')); await alike(p);

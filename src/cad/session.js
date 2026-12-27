@@ -160,10 +160,9 @@ export class Session {
         const { design } = await this.#read();
         if (capture(this.before, design, { resolved: this.sendResolved })) { await this.#takeOver(); if (this.#upToDate()) return; }
       }
-      const { camera } = await this.app.request('ui.inspect'), { result, front, cold } = await this.#putBest();
+      const { result, front, cold } = await this.#putBest();
       // Something else is open than before: from here on a change to it is this person's.
       if (!this.before) {
-        if (camera && this.opened) await this.app.request('ui.camera', { yaw: camera.yaw, pitch: camera.pitch, distance: camera.distance, target: camera.target });
         const read = await this.#read(); this.before = read.design; this.revision = read.revision;
         this.view = await this.#look(); this.cold = cold;
       }
@@ -174,8 +173,13 @@ export class Session {
   }
   /** Opens a design: true, or SolidCraft's no, which changes nothing. Anything else it says is thrown. */
   async #put({ design, highest }) {
-    let put = forApp(design, this.merger.session, highest); if (this.spoil) put = this.spoil(put); const t = this.now();
-    try { await this.app.request('document.import', { text: JSON.stringify(put), name: 'part' }); } catch (e) { if (!isNo(e)) throw e; return String(e.message); }
+    let put = forApp(design, this.merger.session, highest), there = false, early = false; if (this.spoil) put = this.spoil(put);
+    // SolidCraft opens a design in a view of its own. The person's view goes along with it: SolidCraft does both before it draws, so the other one is never seen.
+    const { camera } = this.opened ? await this.app.request('ui.inspect') : {}, t = this.now();
+    const turn = () => { this.app.request('ui.camera', { yaw: camera.yaw, pitch: camera.pitch, roll: camera.roll ?? 0, distance: camera.distance, target: camera.target }).then(() => { early = !there; }, (e) => this.emit('trouble', { text: `the view: ${e?.message ?? e}` })); };
+    const opening = this.app.request('document.import', { text: JSON.stringify(put), name: 'part' }); if (camera) turn();
+    try { await opening; } catch (e) { if (!isNo(e)) throw e; return String(e.message); }
+    there = true; if (early) turn();                                      // the design had to wait, for a file being saved, and the view did not
     this.before = null; this.importMs = this.now() - t;                  // SolidCraft's part of openMs
     const { next_id: next } = JSON.parse((await this.app.request('document.export')).text); if (next !== put.next_id) this.emit('trouble', { text: `the counter was raised from ${put.next_id} to ${next}` });
     return true;
