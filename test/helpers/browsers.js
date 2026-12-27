@@ -33,8 +33,8 @@ class Browser {
       emit: (type, d) => { events.push({ type, ...d }); if (type === 'edit') world.made.push(d.id); }, session: { everyMs: 4, restMs: 0, block: (on) => app.lock(on) }, provider: { resyncMs: 120, syncTimeoutMs: 100, leaveHoldMs: 100 } });
     await r.open({ design, title: 'Box' }); if (online) await r.connect();
     page.close = async () => { page.gone = true; await r.close(); };
-    /** As when the browser dies: no goodbye. What is on the disk stays there. */
-    page.crash = async () => { page.gone = true; r.session.stopped = true; r.chat.detach(); r.provider?._stop(); r.line?.drop(); r.awareness.destroy(); await r.running; await r.kept?.destroy(); r.closed = true; };
+    /** As when the browser dies: no goodbye. What is on the disk stays there. The others notice it by the silence, so what was sent before has arrived by then. */
+    page.crash = async () => { page.gone = true; r.session.stopped = true; r.chat.detach(); r.provider?._stop(); await sleep(30); r.line?.drop(); r.awareness.destroy(); await r.running; await r.kept?.destroy(); r.closed = true; };
     page.hole = (x) => app.edit((d, id) => { const n = id(); d.features.push({ id: n, name: 'Hole' + x, type: 'hole', position: [x, 1, 1], size: '5', face_names: [`F${d.features[0]?.id ?? 1}:top`] }); });
     page.shows = () => app.d.features.map((f) => f.name);
     world.pages.push(page); return page;
