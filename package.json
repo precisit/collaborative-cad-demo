@@ -14,7 +14,7 @@
     "test": "node --test --test-concurrency=1 --test-force-exit --test-timeout=60000 test/*.test.js"
   },
   "dependencies": {
-    "jsflow-sdk": "1.3.4",
+    "jsflow-sdk": "1.3.5",
     "lib0": "0.2.120",
     "y-indexeddb": "9.0.12",
     "y-jsflow": "0.2.1",
