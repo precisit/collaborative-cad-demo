@@ -7,7 +7,7 @@ Several people design one 3D part together, live, straight from browser to brows
 That page runs a build of the CAD program that we made ourselves, with our own name and icons; that build is not public. A copy you build from this repository runs SolidCraft's official release, with its own name and icons, so it looks different.
 
 - **[SolidCraft](https://solidcraft.io)** 0.69.2 does the CAD: a complete, open source CAD program that runs in the browser.
-- **[jsflow](https://jsflow.com)** connects the browsers.
+- **[jsflow](https://jsflow.com/?ref=github)** connects the browsers.
 - **[Yjs](https://yjs.dev)** keeps the changes, so that everybody ends up with the same part, also after working without a connection.
 
 The part is kept in the browsers of the people who work on it. No server stores it.
@@ -16,7 +16,7 @@ This project is not affiliated with SolidCraft or endorsed by its makers.
 
 ## Try it on your computer
 
-You need Node 22 or newer, and a publishable key for a jsflow app that allows `http://localhost:8080`. You get one at [app.jsflow.com](https://app.jsflow.com).
+You need Node 22 or newer, and a publishable key for a jsflow app that allows `http://localhost:8080`. You get one at [app.jsflow.com](https://app.jsflow.com/signin?ref=github).
 
 ```sh
 npm install
