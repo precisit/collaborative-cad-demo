@@ -24,7 +24,8 @@ export class FakeApp {
   }
   async request(method, p = {}) {
     this.asked.push(method);
-    await new Promise((r) => setTimeout(r, 1));
+    // What is asked for in one go is done in one go: SolidCraft reads all that waits before each picture.
+    this.tick ??= new Promise((r) => setTimeout(() => { this.tick = null; r(); }, 1)); await this.tick;
     switch (method) {
       case 'document.revision': return { document_id: 'x', revision: this.revision };
       case 'document.export': return { text: JSON.stringify(this.d), revision: this.revision };
