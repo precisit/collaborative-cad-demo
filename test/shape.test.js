@@ -144,7 +144,7 @@ test('a part with such edits in it opens again, with all the work, and can be wo
 const odd = (n, more = {}) => op(feature({ do: 'add', id: 2 ** 33 + n, value: { ...box, id: 2 ** 33 + n, name: 'Odd' + n, odd: 'missing field' }, after: null, last: true }), { s: n, u: 'odd' + n, ...more });
 async function page(ops, more = {}) {
   const app = new FakeApp(), events = [], me = more.me ?? 'ada', merger = new LogMerger({ base: { ...base, features: [] }, session: me, user: me }); app.upset = more.upset ?? null; merger.take(structuredClone(ops));
-  const s = new Session({ app, merger, everyMs: 1, restMs: 0, retryMs: 2, againMs: 20, emit: (type, d) => events.push({ type, ...d }) }), p = { app, s, merger, events, names: () => app.d.features.map((f) => f.name).join(), out: () => [...merger.out.keys()].sort().join(), says: () => s.messages.map((m) => m.text) };
+  const s = new Session({ app, merger, everyMs: 1, restMs: 0, retryMs: 2, againMs: 20, now: more.now ?? (() => Date.now()), emit: (type, d) => events.push({ type, ...d }) }), p = { app, s, merger, events, names: () => app.d.features.map((f) => f.name).join(), out: () => [...merger.out.keys()].sort().join(), says: () => s.messages.map((m) => m.text) };
   p.steps = async (n = 4) => { for (let i = 0; i < n; i++) await s.step(); }; p.edit = async (f) => { app.edit(f); await p.steps(); }; await s.start(); return p;
 }
 const everything = (p) => [...p.merger.log.ops.values()], swap = async (...ps) => { for (const p of ps) for (const q of ps) if (p !== q) q.merger.take(structuredClone(everything(p))); for (const p of ps) await p.steps(); };
@@ -196,7 +196,7 @@ test('an undo without which the part does not open stays undone, and pressing ag
 
 test('SolidCraft is busy: asked again, and nothing is left out', async () => {
   let n = 0; const some = await page([...work(20), odd(1, { l: 9 })], { upset: () => ++n % 4 === 0 }); assert.ok(['', 'odd.1'].includes(some.out()));
-  let on = true; const p = await page(work(5), { upset: () => on }); assert.match(p.says()[0], /does not open: a file is being opened/); assert.equal(p.out(), ''); const tried = p.app.imports; await p.steps(3); assert.equal(p.app.imports, tried, 'not without a pause'); on = false; await sleep(30); await p.steps(); assert.equal(p.app.d.features.length, 5); assert.equal(p.s.refused, null); assert.ok(!p.says().some((t) => /does not open/.test(t)));
+  let on = true, at = Date.now(); const p = await page(work(5), { upset: () => on, now: () => at }); assert.match(p.says()[0], /does not open: a file is being opened/); assert.equal(p.out(), ''); const tried = p.app.imports; await p.steps(3); assert.equal(p.app.imports, tried, 'not without a pause'); on = false; at += 30; await p.steps(); assert.equal(p.app.d.features.length, 5); assert.equal(p.s.refused, null); assert.ok(!p.says().some((t) => /does not open/.test(t)));
 });
 
 test('more of them than are looked for: as much as opens is there to look at and to copy, and nobody loses work', async () => {
