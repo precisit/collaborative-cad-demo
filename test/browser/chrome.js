@@ -12,9 +12,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TIMER = 'window.requestAnimationFrame=(f)=>setTimeout(()=>f(performance.now()),16);window.requestAnimationFrame.isTimer=true;window.cancelAnimationFrame=(i)=>clearTimeout(i);';
 
 /** Every Chrome started here ends with this process, whatever ends it (SIGKILL excepted). */
-const started = new Set(), endAll = () => { for (const p of started) p.kill('SIGKILL'); };
-process.on('exit', endAll);
-for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => { endAll(); process.exit(1); });
+const started = new Set(), endAll = (how) => { for (const p of started) p.kill(how); };
+process.on('exit', () => endAll('SIGKILL'));
+// Stopped early: Chrome is asked to quit, and has 5 s for it.
+for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, async () => { endAll('SIGTERM'); for (let i = 0; started.size && i < 50; i++) await sleep(100); process.exit(1); });
 
 /** `prepare(send)`: before the page is opened. `onEvent`: everything Chrome reports. `args`: more switches.
  *  `asUsual`: with the slow timers Chrome gives a page nobody sees; otherwise every page is served as if it were in front.
