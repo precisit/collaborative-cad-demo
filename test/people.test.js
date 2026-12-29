@@ -96,6 +96,13 @@ test('two windows of one browser are one person with one name and one colour; un
     assert.equal([a, b, b2, c].flatMap((p) => p.events).filter((e) => e.type === 'trouble' || e.type === 'differs').length, 0);
   } finally { await w.end(); }
 });
+test('a new name stays, also when another window still says the old one', async () => {
+  const w = new World('official', { delayMs: [5, 5] }), a = await w.browser('Ada').visit('room', { design: START }), bo = w.browser('Bo'), b = await bo.visit('room'), b2 = await bo.visit('room'), { id } = b.r.me; try {
+    await until('both windows', () => a.r.here().get(id)?.windows.length === 2 && b2.r.others().size === 2); const heard = [], hear = () => heard.push(a.r.called(id)); a.r.awareness.on('change', hear); a.r.people.observe(hear);      // the two ways a name comes
+    rename(b, 'Bert'); assert.equal(b2.r.me.name, 'Bo', 'it has not heard of it yet'); b2.r.tell(true); await until('in every window', () => b2.r.me.name === 'Bert' && [...a.r.others().values()].every((x) => x.user.name === 'Bert')); await sleep(30);
+    assert.deepEqual([...new Set(heard.slice(heard.indexOf('Bert')))], ['Bert']); rename(b2, 'Bea'); await until('and from the other window', () => a.r.called(id) === 'Bea'); await until('there too', () => b.r.me.name === 'Bea'); assert.equal(a.r.called(id), 'Bea');
+  } finally { await w.end(); }
+});
 test('of two names of mine the one written last counts, also when the browser has lost it', async () => {
   const w = new World('official'), ada = w.browser('Ada'), a = await ada.visit('room', { design: START }); try {
     rename(a, 'Ann'); await sleep(20); await a.close(); const a2 = await ada.visit('room'); assert.equal(a2.r.me.name, 'Ann', 'given by the part'); await a2.close(); ada.typed = ['Eve', Date.now()]; const a3 = await ada.visit('room'); assert.equal(a3.r.called(a3.r.me.id), 'Eve', 'written in another room meanwhile'); assert.equal(a3.r.names.get(a3.r.me.id).name, 'Eve');

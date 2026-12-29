@@ -15,7 +15,7 @@ export function presence(x) {
   const u = x?.user; if (typeof u?.id !== 'string') return null;
   const number = (v, other) => (Number.isFinite(v) ? v : other), text = (v) => (typeof v === 'string' ? v : null), table = (v) => (v && typeof v === 'object' ? v : null), d = table(x.doing), g = table(x.digest), c = table(x.chat);
   return {
-    user: { id: u.id, name: text(u.name) ?? '', since: number(u.since, 0), colour: ours(u.colour) }, window: text(x.window), came: number(x.came, 0), peer: ['string', 'number'].includes(typeof x.peer) ? x.peer : null,
+    user: { id: u.id, name: text(u.name) ?? '', typed: number(u.typed, 0), since: number(u.since, 0), colour: ours(u.colour) }, window: text(x.window), came: number(x.came, 0), peer: ['string', 'number'].includes(typeof x.peer) ? x.peer : null,
     chat: c && { n: number(c.n, 0), hash: text(c.hash) }, host: Boolean(x.host), live: Boolean(x.live), hidden: x.hidden === true, size: number(x.size, 0), entries: x.entries === undefined ? undefined : number(x.entries, 0), points: x.points ? 1 : 0, follows: text(x.follows), base: text(x.base),
     doing: d && { ...(text(d.dialog) !== null && { dialog: d.dialog }), ...(text(d.say) !== null && { say: d.say }), ...(Number.isFinite(d.sketch) && { sketch: d.sketch }) }, selected: Array.isArray(x.selected) ? x.selected.filter((s) => typeof s === 'string').slice(0, 8) : [],
     digest: g && { set: text(g.set), log: text(g.log) ?? undefined, design: text(g.design), solid: text(g.solid), cold: g.cold === true, n: number(g.n, 0) },

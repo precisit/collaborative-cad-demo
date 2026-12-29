@@ -28,7 +28,7 @@ export class PartRoom {
    * @param pointed (what, peer) => void: somebody's pointer or view has changed (pointers.js), up to 25 times a second for each
    */
   constructor({ room, me, app, base, keep, shelf, join, emit = () => {}, pointed = () => {}, way = WAYS.official, session = {}, provider = {} }) {
-    me.window ??= me.id; Object.assign(this, { room, me, app, base, keep, shelf, join, emit, pointed, way, options: { session, provider }, doc: new Y.Doc(), line: null, provider: null, kept: null, closed: false, synced: false, selected: [], welcomed: false, refusal: null, hidden: false, follows: null, last: new Map(), says: new Map(), comings: new Comings({ me: me.id, hold: provider.leaveHoldMs ?? HOLD_MS }) });
+    me.window ??= me.id; Object.assign(this, { room, me, app, base, keep, shelf, join, emit, pointed, way, options: { session, provider }, doc: new Y.Doc(), line: null, provider: null, kept: null, closed: false, synced: false, selected: [], welcomed: false, refusal: null, hidden: false, follows: null, last: new Map(), comings: new Comings({ me: me.id, hold: provider.leaveHoldMs ?? HOLD_MS }) });
   }
 
   /** `design`: this browser makes a new part, beginning with it, and is the host. Without it, the part comes from the copy here or from the others. */
@@ -57,11 +57,11 @@ export class PartRoom {
     this.session = new Session({ app: this.app, merger: this.merger, ...this.options.session, emit: (type, d) => { this.emit(type, d); if (type === 'shown') { this.tell(); this.#compare(); } if (type === 'edit') { this.#remember(); if (!this.worked) { this.worked = true; this.look(); } } } });
     this.compare = new Compare({ session: this.session, emit: (type, d) => this.emit(type, d) });
     this.merger.onChange = (ids) => { this.emit('log', { n: this.merger.log.size, ids }); this.look(); };
-    this.info.observe(() => { this.#remember(); this.emit('info', {}); }); this.people.observe((e) => { for (const id of e.keysChanged) this.last.set(id, this.people.get(id)); this.emit('info', {}); });
+    this.info.observe(() => { this.#remember(); this.emit('info', {}); }); this.people.observe((e) => { for (const id of e.keysChanged) { const name = this.people.get(id), n = this.#noted(id); this.#heard(id, name, n.name === name ? n.typed : 0); } this.emit('info', {}); });
     this.names.observe((e) => { if (!e.transaction.local && e.keysChanged.has(this.me.id)) queueMicrotask(() => this.look()); });      // renamed in another window of mine
     this.awareness.on('change', ({ added, updated, removed }, origin) => {
       const theirs = [...added, ...updated, ...removed].some((id) => id !== this.doc.clientID);
-      this.#colour(); this.look(); this.#compare(); if (theirs && this.line?.state === 'connected') this.leaving(); for (const x of [this.awareness.getLocalState(), ...this.others().values()]) if (x?.user) { const { id, name, colour } = x.user; this.colours.set(id, colour); if (this.says.get(id) !== name) { this.says.set(id, name); this.last.set(id, name); } } this.notice({ faded: origin === 'timeout' }); this.chat.hears([...this.others().values()].map((x) => ({ peer: x.peer, ...x.chat }))); this.emit('people', {}); });
+      this.#colour(); this.look(); this.#compare(); if (theirs && this.line?.state === 'connected') this.leaving(); for (const x of [this.awareness.getLocalState(), ...this.others().values()]) if (x?.user) { const { id, name, typed, colour } = x.user; this.colours.set(id, colour); this.#heard(id, name, typed); } this.notice({ faded: origin === 'timeout' }); this.chat.hears([...this.others().values()].map((x) => ({ peer: x.peer, ...x.chat }))); this.emit('people', {}); });
     this.session.locked = !design && this.#stand() !== 'live';
     await this.session.start(design);
     this.look(); this.#remember();
@@ -89,6 +89,8 @@ export class PartRoom {
   }
   /** What the part has of a person's name: whoever wrote it, a name is text and a time is a number. */
   #noted(id) { const n = this.names?.get(id); return { name: typeof n?.name === 'string' ? n.name : null, typed: Number.isFinite(n?.typed) ? n.typed : 0, since: Number.isFinite(n?.since) ? n.since : undefined }; }
+  /** What a person is called, from their presence or from the part. The name they wrote last counts, whatever arrives last: a window of theirs may still say the old one. A time ahead of us, from a clock that is wrong, holds nothing back. */
+  #heard(id, name, typed) { const was = this.last.get(id)?.typed ?? 0; if (typeof name === 'string' && (typed >= was || was > Date.now() + 60_000)) this.last.set(id, { name, typed }); }
   /** The person who has the part. */
   get host() { const h = this.info?.get('host'); return typeof h === 'string' ? this.person(h) : null; }
   /** My name in the part. Of two names, from two windows of mine or from an earlier visit, the one written last counts. */
@@ -119,7 +121,7 @@ export class PartRoom {
   /** What a person is called now: the newest name heard, from their presence (quick, but one may get lost) or from the part (sure). */
   called(user) {
     user = this.person(user);
-    const name = user === this.me.id ? this.me.name : this.last.get(user) ?? this.people?.get(user); return name === undefined ? null : plainText(name, 24) || 'Someone';
+    const name = user === this.me.id ? this.me.name : this.last.get(user)?.name ?? this.people?.get(user); return name === undefined ? null : plainText(name, 24) || 'Someone';
   }
   /** Everybody to be named on this page, here or in the chat: id -> { name, mark }. The mark tells people of the same name apart. */
   named() {
@@ -142,7 +144,7 @@ export class PartRoom {
   /** Tells the others what they may know: only when it has changed. */
   tell(force = false) {
     if (this.closed || !this.session) return;                               // a part that is still being opened has nothing to tell
-    const s = this.session, state = { user: { id: this.me.id, name: this.me.name, since: this.#noted(this.me.id).since ?? this.came, colour: this.#myColour() }, window: this.me.window, came: this.came,
+    const s = this.session, state = { user: { id: this.me.id, name: this.me.name, typed: this.me.typed ?? 0, since: this.#noted(this.me.id).since ?? this.came, colour: this.#myColour() }, window: this.me.window, came: this.came,
       peer: this.line?.id ?? null, chat: this.chat.log.digest(), host: this.standing.host, live: this.standing.live, size: this.merger.log.size, entries: this.merger.edits.size, doing: s.doing, selected: this.selected, hidden: this.hidden, points: 1, follows: this.follows, digest: s.shown ? s.digest() : null, base: this.baseHash };
     const text = JSON.stringify(state);
     if (!force && text === this.said) return;
