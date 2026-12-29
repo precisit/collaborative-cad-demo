@@ -50,6 +50,10 @@ export function sight(now, before, change = null) {
   return out;
 }
 
+const about = (features) => { const n = [...new Set(features)].map(brief), some = n.slice(0, 2).join(n.length > 2 ? ', ' : ' and '); return n.length ? ` (${some}${n.length > 2 ? ' and more' : ''})` : ''; };
+/** For whoever made them: `edits` were left out, as `attention` told, and are in the part since something else has changed. */
+export const backText = (edits) => `${edits.length === 1 ? 'A change' : `${edits.length} changes`} of yours${about(edits.flatMap((x) => x.features))} ${edits.length === 1 ? 'is' : 'are'} in the part after all: the CAD program can open it now. If you have made ${edits.length === 1 ? 'it' : 'them'} again since, take one of the two away.`;
+
 /**
  * @param result  a merger's result
  * @param built   what the merged design looks like, or { refused: why } when SolidCraft would not open it
@@ -62,7 +66,6 @@ export function attention({ result, built, base = null }) {
   const lastEdit = (id) => edits.filter((e) => e.change.features.some((f) => f.id === Number(id) && !f.derived && f.do !== 'order')).at(-1), last = (id) => lastEdit(id)?.id ?? 'base';
 
   // An edit with which SolidCraft does not open the part (session.js): one line for everybody, and another for whoever made it.
-  const about = (features) => { const n = [...new Set(features)].map(brief), some = n.slice(0, 2).join(n.length > 2 ? ', ' : ' and '); return n.length ? ` (${some}${n.length > 2 ? ' and more' : ''})` : ''; };
   for (const { id, user, undo, features } of result.left ?? []) {
     if (undo) { say('stop', 'left-out', `left-out|${id}|mine`, 'Your undo is not in the part: the CAD program cannot open the part without what it takes back. Everything else is there.', { for: user }); continue; }
     say('stop', 'left-out', `left-out|${id}`, `A change from {${user}} was left out, because the CAD program cannot read it.`, { except: user });

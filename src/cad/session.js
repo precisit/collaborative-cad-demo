@@ -142,6 +142,8 @@ export class Session {
   }
 
   #nowShown(result, front) {
+    // Left out until now, and in the part since others have changed something: its maker was told to make it again.
+    const back = (this.result?.left ?? []).filter((x) => !x.undo && result.edits.some((e) => e.id === x.id)); if (back.length) this.emit('back', { edits: back });
     this.result = result;
     const fresh = result.edits.map((e) => e.id).filter((id) => !this.shownEdits.has(id));
     Object.assign(this, { shown: result.set, front, shownEdits: new Set(result.edits.map((e) => e.id)), shownText: canonical(shared(result.design)), solid: partHash(this.view) }); this.design = hashText(this.shownText);

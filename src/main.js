@@ -6,6 +6,7 @@
 import * as Y from 'yjs';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import { join } from 'jsflow-sdk';
+import { backText } from './cad/check.js';
 import { readDesign } from './cad/design.js';
 import { canonical, hashText } from './cad/hash.js';
 import { emptyDesign } from './cad/session.js';
@@ -146,6 +147,7 @@ function heard(r, type, d) {
   if (type === 'refused' && r.mode === 'live') local.set('line', { level: 'note', text: `${joinText(r.refusal)} Your part is safe in this browser, and you can keep working. The page tries again by itself.` });
   if (type === 'line' && r.line) local.delete('line');
   if (type === 'unsent') local.set('unsent', { level: 'stop', text: 'Your last change could not be sent to the others, so it is not in the part. Make it again, another way if need be.', buttons: [['OK', () => { local.delete('unsent'); draw(); }]] });
+  if (type === 'back') { const mine = d.edits.filter((e) => r.isForMe(e.user)); if (mine.length) local.set('back', { level: 'note', text: backText(mine), buttons: [['OK', () => { local.delete('back'); draw(); }]] }); }
   if (type === 'info' || type === 'log') address(r);
   // The first time there is something to see, look at all of it; after that the view is the person's.
   if (type === 'shown' && !framed && r.merger.result().design.features.length) { framed = true; app.request('ui.view', { view: 'iso' }).then(() => app.request('ui.view', { view: 'fit' })).catch(() => {}); }

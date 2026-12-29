@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as Y from 'yjs';
 import { capture, forApp, lowNumbers } from '../src/cad/design.js';
-import { attention, NOTHING, sight } from '../src/cad/check.js';
+import { attention, backText, NOTHING, sight } from '../src/cad/check.js';
 import { LogMerger } from '../src/cad/merger.js';
 import { YjsMerger, dropTooDeep } from '../src/cad/yjs-log.js';
 import { between, Compare, EVER, MOST, Session } from '../src/cad/session.js';
@@ -181,19 +181,24 @@ test('what is left out depends on the edits alone, not on who was here when', as
   // Ada puts F2 and F3 into a folder while Bo drags F4 between them.
   const [a, b] = await box4(); a.app.edit(folder(1, 2)); await a.steps(); await b.edit((d) => { d.features.splice(2, 0, d.features.pop()); }); await swap(a, b); assert.equal(a.names(), 'F1,F2,F3,F4'); assert.equal(a.out(), 'bo.1'); assert.ok(b.s.messages.some((m) => m.for === 'bo')); await alike(a, b);
   // The folder goes: nothing speaks against Bo's edit any more.
-  await a.edit((d) => { delete d.timeline_groups; }); await swap(a, b); assert.equal(a.names(), 'F1,F2,F4,F3'); assert.equal(a.out(), ''); assert.deepEqual(b.says(), []); const c = await alike(a, b); await c.edit((d, id) => d.features.push({ ...box, id: id(), name: 'F5' })); await swap(a, b, c); await alike(a, b, c);
+  await a.edit((d) => { delete d.timeline_groups; }); await swap(a, b); assert.equal(a.names(), 'F1,F2,F4,F3'); assert.equal(a.out(), ''); assert.deepEqual(b.says(), []); const told = (p) => p.events.filter((e) => e.type === 'back').map((e) => e.edits.map((x) => [x.id, x.user]));
+  for (const p of [a, b]) assert.deepEqual(told(p), [[['bo.1', 'bo']]], 'it is told once that Bo\'s edit is back, and whose it is'); const c = await alike(a, b); assert.deepEqual(told(c), [], 'not to somebody who comes later'); await c.edit((d, id) => d.features.push({ ...box, id: id(), name: 'F5' })); await swap(a, b, c); await alike(a, b, c);
 });
 test('one mended later, and another after it: the same for every length of the list, all at once or one by one', async () => {
   const good = work(70), list = good.flatMap((x) => (x.l === 10 ? [x, odd(1, { l: 10 })] : x.l === 21 ? [x, op(feature({ do: 'set', id: 2 ** 33 + 1, path: ['odd'], from: 'missing field', to: null }), { a: 'mend', u: 'mend', l: 21 })] : x.l === 30 ? [x, odd(3, { l: 30 })] : [x]));
   const one = await page([]); for (const [i, x] of list.entries()) { one.merger.take([structuredClone(x)]); await one.steps(2); if (i % 9 === 0 || i === list.length - 1) await alike(one); } assert.equal(one.out(), 'odd.3'); assert.match(one.names(), /Odd1/);
   assert.deepEqual([between(0, 40), between(0, 44), between(32, 40), between(4, 6), between(0, 2)], [32, 32, 36, 5, 1]);
 });
+test('what is said when an edit is back', () => {
+  const x = (...features) => ({ id: 'a.1', user: 'a', features }); assert.equal(backText([x('Box4')]), 'A change of yours (Box4) is in the part after all: the CAD program can open it now. If you have made it again since, take one of the two away.');
+  assert.match(backText([x('Box4', 'Box4'), x('Cut'), x()]), /^3 changes of yours \(Box4 and Cut\) are in the part after all: .* made them again/); assert.match(backText([x()]), /^A change of yours is in the part/);
+});
 test('while it is looked for, the view stays where it is', async () => {
   const p = await page(work(12)), view = { yaw: 0.5, pitch: 0.2, roll: 0, distance: 70, target: [1, 2, 3] }; Object.assign(p.app.camera, view); p.app.drawn = []; p.merger.take([odd(1, { l: 5 })]); await p.steps(); assert.equal(p.out(), 'odd.1'); assert.ok(p.app.drawn.length > 2, 'the test tests nothing'); for (const v of [...p.app.drawn, p.app.camera]) assert.deepEqual(v, view);
 });
 test('its maker takes it back, or an edit that belongs before it arrives', async () => {
   const good = work(10), p = await page([...good.filter((x) => x.l !== 3), odd(1, { l: 5 })]); assert.equal(p.out(), 'odd.1'); p.merger.take(good); await p.steps(); assert.equal(p.out(), 'odd.1'); assert.equal(p.app.d.features.length, 10); await alike(p);
-  p.merger.take([op({ op: 'undo', target: 'odd.1' }, { u: 'odd1', s: 2, l: 50 })]); await p.steps(); assert.equal(p.out(), ''); assert.equal(p.app.d.features.length, 10); assert.ok(!p.s.messages.some((m) => m.rule === 'left-out')); await alike(p);
+  p.merger.take([op({ op: 'undo', target: 'odd.1' }, { u: 'odd1', s: 2, l: 50 })]); await p.steps(); assert.equal(p.out(), ''); assert.equal(p.app.d.features.length, 10); assert.ok(!p.s.messages.some((m) => m.rule === 'left-out')); assert.ok(!p.events.some((e) => e.type === 'back'), 'taken back is not back'); await alike(p);
 });
 test('harmless alone, but a later edit does not go with it: the later one is left out, and its maker is told', async () => {
   const first = op(feature({ do: 'add', id: 500, value: { ...box, id: 500, name: 'First' }, after: null, last: true }), { l: 1 }), bo = new LogMerger({ base: { ...base, features: [] }, session: 'bo' });
