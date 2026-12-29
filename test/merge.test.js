@@ -130,6 +130,17 @@ for (const Merger of [LogMerger, YjsMerger]) {
     act(a, (d) => { d.features[0].width = '41'; }); assert.equal(a.redo(), null, 'nothing to bring back after a new change');
   });
 
+  test(`${Merger.name}: undo also asks when others use a parameter that would go, wherever they typed its name`, () => {
+    const [a, b] = pairUp(design([box(), hole(2, 10)], [{ name: 't', expr: '5 mm' }, { name: 'mine', expr: '1 mm' }]), ['a', 'b']); a.onUpdate = (u) => b.receive(u); b.onUpdate = (u) => a.receive(u);
+    const asks = () => a.undo({ dryRun: true }).builtOn;
+    act(a, (d) => d.params.push({ name: 'gap', expr: '4 mm' })); assert.deepEqual(asks(), [], 'nobody uses it');
+    act(b, (d) => { d.params[0].expr = 'gap * 2'; }); assert.deepEqual(asks(), ['t'], 'in another parameter');
+    act(b, (d) => { d.features[1].diameter = 'gap/2'; }); assert.deepEqual(asks(), [2, 't'], 'in a feature that was there'); act(b, (d) => d.features.push(hole(3, 20, { diameter: 'gap + t' }))); assert.deepEqual(asks(), [2, 3, 't'], 'in one of their own');
+    act(b, (d) => { d.params[0].expr = '6 mm'; d.features[1].diameter = '5'; }); assert.deepEqual(asks(), [3], 'no longer'); act(b, (d) => { d.features[2].diameter = 'gapless'; d.features[2].name = 'gap'; }); assert.deepEqual(asks(), [], 'another word, and a mere name');
+    b.undo(); b.undo(); assert.deepEqual(asks(), [2, 3, 't'], 'as it was before'); a.undo(); assert.equal(b.result().design.params.some((p) => p.name === 'gap'), false, 'asked or not is for the page'); a.redo();
+    act(b, (d) => { d.params[0].expr = '6 mm'; d.features[1].diameter = '5'; d.features[2].diameter = '5'; }); act(a, (d) => { d.params[1].expr = 'gap'; }); assert.deepEqual(asks(), []); a.undo(); assert.deepEqual(asks(), [], 'what is mine goes without a question');
+  });
+
   test(`${Merger.name}: a number that has come to mean another feature is told`, () => {
     const [a, b] = pairUp(design(), ['a', 'b']), wire = []; a.onUpdate = (u) => wire.push([b, u]); b.onUpdate = (u) => wire.push([a, u]);
     act(b, (d) => d.features.push({ id: 2, name: 'Big', type: 'sketch', sketch: { r: 12 } }));

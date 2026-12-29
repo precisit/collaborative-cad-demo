@@ -68,7 +68,7 @@ export class LogMerger {
 
   /**
    * What undo takes back is decided before anything is sent, and told: `nothing` when others have since
-   * replaced every value it set, `builtOn` for features of others that lean on what goes.
+   * replaced every value it set, `builtOn` for what others have made with what goes: features by number, parameters by name.
    */
   undo({ dryRun = false } = {}) {
     const { off } = this.#folded();
@@ -79,9 +79,13 @@ export class LogMerger {
     const now = this.result().design, without = this.#fold(new Set([opId(target)])).design;
     const going = new Set(now.features.map((f) => f.id).filter((id) => !without.features.some((f) => f.id === id)));
     const author = new Map(this.list().flatMap((op) => (op.b.change?.features ?? []).filter((f) => f.do === 'add').map((f) => [f.id, op.u])));
+    const names = new Set((now.params ?? []).map((p) => p.name).filter((n) => !(without.params ?? []).some((p) => p.name === n))), leans = (x) => [...uses(x).params].some((n) => names.has(n));
+    // Whose formula it is, not whose feature: they may have typed the name into one of mine.
+    const theirs = new Set(names.size ? this.list().filter((op) => op.u !== this.user && op.b.op === 'change' && !off.has(opId(op))).flatMap((op) => [...op.b.change.params.map((p) => [p.name, p]), ...op.b.change.features.filter((f) => !f.derived).map((f) => [f.id, f])]).filter(([, x]) => leans({ now: x.value ?? x.to })).map(([key]) => key) : []);
     const told = {
       takesBack: opId(target), nothing: canonical(now) === canonical(without),
-      builtOn: without.features.filter((f) => author.get(f.id) !== this.user && [...uses(f).features].some((x) => going.has(x))).map((f) => f.id),
+      builtOn: [...without.features.filter((f) => (author.get(f.id) !== this.user && [...uses(f).features].some((x) => going.has(x))) || (theirs.has(f.id) && leans(f))).map((f) => f.id),
+        ...(without.params ?? []).filter((p) => theirs.has(p.name) && leans({ expr: p.expr })).map((p) => p.name)],
     };
     if (dryRun) return { id: null, ...told };
     const id = this.#mine({ op: 'undo', target: opId(target) });
