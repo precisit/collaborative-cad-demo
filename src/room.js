@@ -3,7 +3,7 @@
 import * as Y from 'yjs';
 import { Awareness } from 'y-protocols/awareness';
 import { JsflowProvider } from 'y-jsflow';
-import { YjsMerger } from './cad/yjs-log.js';
+import { YjsMerger, dropTooDeep } from './cad/yjs-log.js';
 import { Compare, Session } from './cad/session.js';
 import { freeColour } from './colours.js';
 import { Pointers } from './pointers.js';
@@ -44,6 +44,7 @@ export class PartRoom {
     // Who is called what; the same for people only, with when they wrote it and since when they have it here; and whose window an edit was made in.
     this.people = this.doc.getMap('people'); this.names = this.doc.getMap('names'); this.windows = this.doc.getMap('windows'); this.came = Date.now(); this.worked = false;
     if (design) this.doc.transact(() => { for (const [k, v] of Object.entries({ host: this.me.id, title: title ?? 'Part', created: Date.now(), shared: false })) this.info.set(k, v); });
+    dropTooDeep(this.doc);
     this.merger = new YjsMerger({ doc: this.doc, base: this.base, session: `${this.me.id}-${random()}`, user: this.me.window });
     /** This browser made the part but has nothing of it any more: its storage was cleared. */
     this.lost = host && !design && this.merger.log.size === 0;

@@ -5,6 +5,19 @@ import * as Y from 'yjs';
 import { opId } from './log.js';
 import { LogMerger } from './merger.js';
 
+/** Lists and tables inside one another, more than y-jsflow takes (its README, Limits). Shared types are none of ours: not looked into. */
+const DEEPEST = 200;
+const tooDeep = (v, left = DEEPEST) => v !== null && typeof v === 'object' && !(v instanceof Y.AbstractType) && !ArrayBuffer.isView(v) && (left === 0 || Object.values(v).some((x) => tooDeep(x, left - 1)));
+/**
+ * Takes such values out of a part that is opened. No page of ours writes one and none ever counted, but whoever joins would be
+ * refused the whole part because of it. The names of the entries that are gone.
+ */
+export function dropTooDeep(doc) {
+  const gone = [];
+  doc.transact(() => { for (const name of [...doc.share.keys()]) { const map = doc.getMap(name); for (const [k, v] of [...map]) if (tooDeep(v)) { map.delete(k); gone.push(k); } } }, 'too deep');
+  return gone;
+}
+
 export class YjsMerger extends LogMerger {
   constructor({ doc = new Y.Doc(), ...rest }) {
     super(rest);

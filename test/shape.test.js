@@ -7,7 +7,7 @@ import * as Y from 'yjs';
 import { capture, forApp, lowNumbers } from '../src/cad/design.js';
 import { attention, NOTHING, sight } from '../src/cad/check.js';
 import { LogMerger } from '../src/cad/merger.js';
-import { YjsMerger } from '../src/cad/yjs-log.js';
+import { YjsMerger, dropTooDeep } from '../src/cad/yjs-log.js';
 import { between, Compare, EVER, MOST, Session } from '../src/cad/session.js';
 import { COLOURS } from '../src/colours.js';
 import { doingText, inMySketch, toolText } from '../src/cad/doing.js';
@@ -136,8 +136,17 @@ test('a part with such edits in it opens again, with all the work, and can be wo
   // As a page keeps them that does not know them for what they are.
   const names = Object.values(ODD).flat().filter((x) => x?.b && typeof x.l === 'number'); names.push(op(note, { l: 2 ** 40 - 1 }), op(rest(['folders'], [{ id: 2 ** 53 - 1 }]))); names.forEach((x, i) => entry(a.r.doc, { ...x, a: 'odd' + i }, `odd${i}.${x.s}`));
   await sleep(50); await a.close(); const doc = new Y.Doc(); Y.applyUpdate(doc, ada.disk.get('room')); assert.equal(doc.getMap('edits').size, 2 + names.length);
-  const again = await ada.visit('room'), bo = await w.browser('Bo').visit('room'); await until('Bo has it', () => bo.r.mode === 'live'); await add(bo, 2); await add(again, 3); assert.ok(await calm([again, bo]));
+  const again = await ada.visit('room'), left = again.r.doc.getMap('edits'), levels = (v) => { let n = 0; for (; Array.isArray(v); v = v[0]) n++; return n; }, at = names.findIndex((x) => levels(x.b.change?.rest?.[0]?.to) === 3000); assert.ok(at >= 0); assert.equal(left.has(`odd${at}.${names[at].s}`), false, 'one is taken out: nobody would be let in with it'); assert.equal(left.size, 1 + names.length);
+  const bo = await w.browser('Bo').visit('room'); await until('Bo has it', () => bo.r.mode === 'live'); await add(bo, 2); await add(again, 3); assert.ok(await calm([again, bo]));
   assert.deepEqual(again.shows(), ['Box1', 'Hole1', 'Hole2', 'Hole3']); assert.equal([again, bo].flatMap((p) => p.events).filter((e) => e.type === 'trouble').length, 0); await w.end();
+});
+
+test('what is nested too deep for y-jsflow is taken out when a part is opened, and nothing else', () => {
+  const doc = new Y.Doc(), edits = doc.getMap('edits'), people = doc.getMap('people'), other = doc.getMap('not ours'); let tables = 1; for (let i = 0; i < 201; i++) tables = { x: tables };
+  for (const [k, v] of Object.entries({ fits: nested(200), deep: nested(201), 'very-deep': nested(3000), tables, bytes: new Uint8Array(1000), none: null, text: 'x', shared: new Y.Map([['x', 1]]) })) edits.set(k, v); people.set('ada', 'Ada'); people.set('odd', nested(500)); other.set('odd2', [1, { a: nested(200) }]); other.set('fine', 1);
+  const next = new Y.Doc(); Y.applyUpdate(next, Y.encodeStateAsUpdate(doc)); assert.deepEqual(dropTooDeep(next).sort(), ['deep', 'odd', 'odd2', 'tables', 'very-deep']); assert.deepEqual([...next.getMap('edits').keys()].sort(), ['bytes', 'fits', 'none', 'shared', 'text']); assert.deepEqual([next.getMap('people').toJSON(), next.getMap('not ours').toJSON()], [{ ada: 'Ada' }, { fine: 1 }]);
+  const before = Y.encodeStateAsUpdate(next); assert.deepEqual(dropTooDeep(next), []); assert.deepEqual(Y.encodeStateAsUpdate(next), before, 'the second time there is nothing to do'); assert.deepEqual(dropTooDeep(new Y.Doc()), []);
+  Y.applyUpdate(doc, before); assert.equal(doc.getMap('edits').has('deep'), false, 'and it goes from the other copies too');
 });
 
 // ---- what only SolidCraft can judge
