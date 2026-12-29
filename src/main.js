@@ -301,7 +301,7 @@ $('chat-form').onsubmit = (e) => { e.preventDefault(); if (here?.chat?.send($('c
 const press = (id, f) => { $(id).setAttribute('aria-label', $(id).dataset.tip); $(id).onclick = () => { if ($(id).getAttribute('aria-disabled') !== 'true') f(); }; };
 press('undo', () => undo()); press('redo', () => here?.session.redo().then(draw)); tips($('tip'), document.querySelector('aside'));
 /** Joining begins with the button, so an answer that says no comes while the window is open. */
-const shareNote = () => { const text = here?.refusal ? `Others cannot join yet. ${joinText(here.refusal)} The link will work as soon as this page is connected.` : ''; $('share-note').hidden = !text; if ($('share-note').textContent !== text) $('share-note').textContent = text; };
+const shareNote = () => { const text = here?.refusal ? `Others cannot join yet. ${joinText(here.refusal)} The link will work as soon as this page is connected.` : ''; $('share-note').hidden = !text; if ($('share-note').textContent !== text) $('share-note').textContent = text; $('share-alone').hidden = (here?.here().size ?? 1) > 1; };
 $('share').onclick = () => {
   here.share();
   const link = shareLink(location.href, here.room); $('link').textContent = link; $('copy').textContent = 'Copy the link'; shareNote();
