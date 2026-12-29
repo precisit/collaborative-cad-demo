@@ -5,17 +5,20 @@ import * as Y from 'yjs';
 import { opId } from './log.js';
 import { LogMerger } from './merger.js';
 
-/** Lists and tables inside one another, more than y-jsflow takes (its README, Limits). Shared types are none of ours: not looked into. */
+/** Lists and tables inside one another, more than y-jsflow takes (its README, Limits). */
 const DEEPEST = 200;
-const tooDeep = (v, left = DEEPEST) => v !== null && typeof v === 'object' && !(v instanceof Y.AbstractType) && !ArrayBuffer.isView(v) && (left === 0 || Object.values(v).some((x) => tooDeep(x, left - 1)));
+const tooDeep = (v, left = DEEPEST) => v !== null && typeof v === 'object' && !(v instanceof Uint8Array) && (left === 0 || Object.values(v).some((x) => tooDeep(x, left - 1)));
+/** What y-jsflow looks at in an item of Yjs: the values of a table or a list, and what may stand in a text or come with a document inside this one. */
+const values = ({ arr, embed, value, opts }) => arr ?? [embed, value, opts];
 /**
- * Takes such values out of a part that is opened. No page of ours writes one and none ever counted, but whoever joins would be
- * refused the whole part because of it. The names of the entries that are gone.
+ * Takes such values out of a part that is opened, wherever they are. No page of ours writes one and none ever counted, but whoever
+ * joins would be refused the whole part because of it. In a list, which is nothing of ours either, neighbours can go with it: Yjs
+ * keeps what was added in a row as one item. How many items there were.
  */
 export function dropTooDeep(doc) {
-  const gone = [];
-  doc.transact(() => { for (const name of [...doc.share.keys()]) { const map = doc.getMap(name); for (const [k, v] of [...map]) if (tooDeep(v)) { map.delete(k); gone.push(k); } } }, 'too deep');
-  return gone;
+  const found = [...doc.store.clients.values()].flat().filter((x) => x instanceof Y.Item && !x.deleted && values(x.content).some((v) => tooDeep(v)));
+  if (found.length) doc.transact((now) => { for (const x of found) x.delete(now); }, 'too deep');
+  return found.length;
 }
 
 export class YjsMerger extends LogMerger {
