@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Slowness, Standing, WAYS, ago, names, parseShelf, roomIn, roomName, shareLink, shelfList, slowText } from '../src/rules.js';
+import { readFile } from 'node:fs/promises';
+import { Slowness, Standing, WAYS, ago, names, parseShelf, refOf, roomIn, roomName, shareLink, shelfList, slowText, withRef } from '../src/rules.js';
 import { MAX_VERSION, byteCapacity, encode, toSvg } from '../src/qr.js';
 
 test('who may work: the host with the part, anybody who joins somebody at work, and from then on also alone', () => {
@@ -16,6 +17,13 @@ test('rooms cannot be guessed, links carry the room and nothing else, and fit a 
   assert.equal(roomIn('#short'), null); assert.equal(roomIn('#' + 'a'.repeat(20) + '<script>'), null);
   const link = shareLink('http://localhost:8080/demo/?test=1&user=ada#old', roomName()); assert.match(link, /^http:\/\/localhost:8080\/demo\/#[\w-]{22}$/);
   assert.ok(byteCapacity(MAX_VERSION) >= 'https://jsflow.com/examples/cad/'.length + 23); assert.match(toSvg(encode(link), 'QR'), /^<svg/);
+});
+test('the link to jsflow takes along the label somebody came with, only one of the right shape, and nothing else of the address', async () => {
+  const room = roomName(), from = (address) => { const { search } = new URL(address); return withRef('https://jsflow.com', refOf(search)); }, page = 'https://jsflow.com/examples/cad/';
+  assert.equal(from(`${page}?ref=hn#${room}`), 'https://jsflow.com/?ref=hn'); assert.equal(from(`${page}?test=1&ref=x-ad&utm_source=x&as=Ada#${room}`), 'https://jsflow.com/?ref=x-ad');
+  for (const none of ['', '?ref=', '?ref=HN', '?ref=a%20b', '?ref=a_b', '?ref=https%3A%2F%2Fx.example', '?ref=hn%0A', `?ref=${'a'.repeat(33)}`, '?utm_source=hn', '?REF=hn']) assert.equal(from(`${page}${none}#${room}`), 'https://jsflow.com/', none);
+  assert.equal(from(`${page}#ref=hn`), 'https://jsflow.com/', 'the part after # stays here'); assert.equal(shareLink(`${page}?ref=hn#${room}`, room), `${page}#${room}`, 'whoever is invited came by nobody\'s label');
+  const src = new URL('../src/', import.meta.url), html = await readFile(new URL('index.html', src), 'utf8'), main = await readFile(new URL('main.js', src), 'utf8'); assert.equal(html.split('href="https://jsflow.com"').length, 2); assert.ok(main.includes(`querySelectorAll('a[href="https://jsflow.com"]')`), 'the page finds its link by this address');
 });
 test('a broken list is an empty one', () => {
   const r = roomName(); for (const t of [null, '', '[]', '{"x":1}', '{', `{"${r}":{"role":"king","edited":1}}`]) assert.deepEqual(parseShelf(t), {});

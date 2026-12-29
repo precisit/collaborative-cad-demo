@@ -16,7 +16,7 @@ import { KEEP, plainText } from './chat.js';
 import { ours } from './colours.js';
 import { editable, tips } from './panel.js';
 import { eventText, inBrackets, woven } from './people.js';
-import { ago, hashOf, isUnshared, joins, joinText, names, parseShelf, roomIn, roomName, shareLink, shelfList, Slowness, slowText, titleOf } from './rules.js';
+import { ago, hashOf, isUnshared, joins, joinText, names, parseShelf, refOf, roomIn, roomName, shareLink, shelfList, Slowness, slowText, titleOf, withRef } from './rules.js';
 import { Start } from './start.js';
 import { encode, toSvg } from './qr.js';
 import { NAME, PREFIX } from './name.js';
@@ -26,6 +26,8 @@ const SIGNAL = __SIGNAL__;                                               // empt
 const FILES = __FILES__;                                                 // { worker, embed, start }: named after their contents, so that a browser never mixes two builds
 const q = new URLSearchParams(location.search), testing = q.has('test');
 const $ = (id) => document.getElementById(id), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+for (const a of document.querySelectorAll('a[href="https://jsflow.com"]')) a.href = withRef(a.href, refOf(location.search));      // who came with a label takes it along to jsflow's own page
 
 const events = [], note = (type, detail = {}) => { if (testing) { events.push({ t: Date.now(), type, ...detail }); if (events.length > 20_000) events.splice(0, 5000); } };
 addEventListener('error', (e) => note('pageError', { text: String(e.message) })); addEventListener('unhandledrejection', (e) => note('pageError', { text: String(e.reason?.stack ?? e.reason) }));

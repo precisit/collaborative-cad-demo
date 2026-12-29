@@ -61,6 +61,11 @@ export const joins = (hash, part, madeHere = false) => (!roomIn(hash) ? false : 
 /** The address to share: this page and the room, nothing else. */
 export function shareLink(href, room) { const u = new URL(href); u.search = ''; u.hash = room; return u.href; }
 
+/** The label somebody came with (`?ref=hn`), if it has the shape jsflow.com takes; otherwise null. */
+export const refOf = (search) => { const ref = new URLSearchParams(search).get('ref') ?? ''; return /^[a-z0-9-]{1,32}$/.test(ref) ? ref : null; };
+/** A link with that label, and nothing else of this page's address. */
+export const withRef = (href, ref) => { const u = new URL(href); if (ref) u.searchParams.set('ref', ref); return u.href; };
+
 // ---- the parts this browser knows of: { room: { role, title, hostName, created, edited, edits, others, shared } }
 
 /** The name of a part, and of a person, as this page shows them: plain text, one line, not long. */
