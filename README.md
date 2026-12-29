@@ -2,9 +2,18 @@
 
 Several people design one 3D part together, live, straight from browser to browser.
 
-**Try it: [jsflow.com/examples/cad](https://jsflow.com/examples/cad/)**
+<a href="https://jsflow.com/examples/cad/?ref=github"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/film-still.webp"><img src="docs/film.webp" width="1200" alt="Ada and Bo design one 3D box together, each in a browser window of their own. A film of 26 seconds without sound, described below."></picture></a>
 
-That page runs a build of the CAD program that we made ourselves, with our own name and icons; that build is not public. A copy you build from this repository runs SolidCraft's official release, with its own name and icons, so it looks different.
+<details>
+<summary>What the film shows</summary>
+
+Two browser windows side by side show the same grey 3D box from two sides, Ada's on the left and Bo's on the right. Their pointers, with their names, move over the lid. Ada types 40 mm as the height, and the box gets taller in Ada's window and then in Bo's. Bo changes a number, and the USB opening moves along the wall, in Bo's window and then in Ada's. Bo presses the eye beside Ada's name, and from then on Bo's view turns along when Ada turns the part. At the end it says: "Collaborative CAD. No account. Nothing to install. Open it on a computer: jsflow.com/cad."
+
+</details>
+
+**Try it: [jsflow.com/examples/cad](https://jsflow.com/examples/cad/?ref=github)**
+
+That page, which is also the one in the film, runs a build of the CAD program that we made ourselves, with our own name and icons; that build is not public. A copy you build from this repository runs SolidCraft's official release, with its own name and icons, so it looks different.
 
 - **[SolidCraft](https://solidcraft.io)** 0.69.2 does the CAD: a complete, open source CAD program that runs in the browser.
 - **[jsflow](https://jsflow.com/?ref=github)** connects the browsers.
@@ -65,6 +74,7 @@ MIT, see [LICENSE](LICENSE). These have terms of their own:
 
 - **SolidCraft** is MIT or Apache-2.0, at your choice, except its name and icons, see above. The starting part comes from it and has the same terms.
 - **The demo's logo** ([src/icon.svg](src/icon.svg), [src/icon-32.png](src/icon-32.png)) is not part of the MIT licence. Use your own if you publish a version of your own.
+- **The film** ([docs/film.webp](docs/film.webp) and the picture from it) shows that logo and jsflow's, and is not part of the MIT licence either.
 - **The jsflow SDK,** which `npm install` brings, has [a licence of its own](https://www.npmjs.com/package/jsflow-sdk).
 
 The build writes the licences of everything it contains into `dist/LICENSES.txt`.
