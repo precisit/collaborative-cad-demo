@@ -293,7 +293,7 @@ const brief = (key, text, buttons = [], ms = 9000) => { local.set(key, { level: 
 async function undo(sure = false) {
   const r = here; if (r?.mode !== 'live') return null; local.delete('undo'); const u = await r.session.undo({ sure });
   if (u.busy) brief('undo', `Close the ${u.busy} first.`); else if (u.empty) brief('undo', 'You have nothing left to undo.');
-  else if (u.ask) brief('undo', `Others have built on this: ${u.ask.slice(0, 4).map((on) => (typeof on === 'number' ? r.merger.result().names[on] : on)).join(', ')}${u.ask.length > 4 ? ' and more' : ''}. Undo it all the same?`, [['Undo it', () => undo(true)], ['Keep it', () => { local.delete('undo'); draw(); }]], 0);
+  else if (u.ask) brief('undo', `Others use this: ${u.ask.slice(0, 4).map((on) => (typeof on === 'number' ? r.merger.result().names[on] : on)).join(', ')}${u.ask.length > 4 ? ' and more' : ''}. Undo anyway?`, [['Undo', () => undo(true)], ['Keep', () => { local.delete('undo'); draw(); }]], 0);
   else if (u.needed) brief('undo', 'That change stays: the CAD program cannot open the part without it.');
   else if (u.nothing) brief('undo', 'Others had already replaced that change, so the part looks the same.'); else draw();
   return u;

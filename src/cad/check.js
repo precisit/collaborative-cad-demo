@@ -52,7 +52,7 @@ export function sight(now, before, change = null) {
 
 const about = (features) => { const n = [...new Set(features)].map(brief), some = n.slice(0, 2).join(n.length > 2 ? ', ' : ' and '); return n.length ? ` (${some}${n.length > 2 ? ' and more' : ''})` : ''; };
 /** For whoever made them: `edits` were left out, as `attention` told, and are in the part since something else has changed. */
-export const backText = (edits) => { const one = edits.length === 1; return `${one ? 'A change' : `${edits.length} changes`} of yours${about(edits.flatMap((x) => x.features))} ${one ? 'is' : 'are'} in the part after all: the CAD program can open it now. If you have made ${one ? 'it again since, take one of the two away' : 'them again since, take the extra ones away'}.`; };
+export const backText = (edits) => { const what = about(edits.flatMap((x) => x.features)); return edits.length === 1 ? `Your change${what} is in the part after all. If you made it again, remove one.` : `Your ${edits.length} changes${what} are in the part after all. If you made them again, remove the duplicates.`; };
 
 /**
  * @param result  a merger's result
