@@ -191,7 +191,7 @@ test('one mended later, and another after it: the same for every length of the l
 });
 test('what is said when an edit is back', () => {
   const x = (...features) => ({ id: 'a.1', user: 'a', features }); assert.equal(backText([x('Box4')]), 'A change of yours (Box4) is in the part after all: the CAD program can open it now. If you have made it again since, take one of the two away.');
-  assert.match(backText([x('Box4', 'Box4'), x('Cut'), x()]), /^3 changes of yours \(Box4 and Cut\) are in the part after all: .* made them again/); assert.match(backText([x()]), /^A change of yours is in the part/);
+  assert.match(backText([x('Box4', 'Box4'), x('Cut'), x()]), /^3 changes of yours \(Box4 and Cut\) are in the part after all: .* If you have made them again since, take the extra ones away\.$/); assert.match(backText([x()]), /^A change of yours is in the part/);
 });
 test('while it is looked for, the view stays where it is', async () => {
   const p = await page(work(12)), view = { yaw: 0.5, pitch: 0.2, roll: 0, distance: 70, target: [1, 2, 3] }; Object.assign(p.app.camera, view); p.app.drawn = []; p.merger.take([odd(1, { l: 5 })]); await p.steps(); assert.equal(p.out(), 'odd.1'); assert.ok(p.app.drawn.length > 2, 'the test tests nothing'); for (const v of [...p.app.drawn, p.app.camera]) assert.deepEqual(v, view);
